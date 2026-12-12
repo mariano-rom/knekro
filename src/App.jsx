@@ -286,7 +286,7 @@ function MockupPage({ activePage, dashboardData, dataLoading, dataError }) {
 
     return (
       <section className="space-y-6">
-        <Header subtitle="Consulta el calendario del año." />
+        <Header subtitle="Aquí aparece lo más jugado de cada stream. Solo están disponibles las portadas de los juegos de Steam" />
         <MonthSelector />
         <div className={panel}>
           <div className="mb-4">
