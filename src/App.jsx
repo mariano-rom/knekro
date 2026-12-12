@@ -377,8 +377,8 @@ function App() {
       {/* SIDEBAR */}
       <aside className="fixed left-0 top-0 z-30 hidden h-screen w-64 flex-col border-r border-slate-200 bg-white transition-colors duration-300 dark:border-slate-800 dark:bg-slate-900 lg:flex">
         <div className="flex h-20 items-center gap-3 border-b border-slate-100 px-7 dark:border-slate-800">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white">
-            <ChartNoAxesCombined size={21} />
+          <div className="flex h-9 w-9 items-center justify-center">
+            <img src="/public/tab/Excelge.png" alt="" className="h-9 w-9 object-contain" />
           </div>
           <span className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">Excel Knekro</span>
         </div>
