@@ -43,14 +43,58 @@ function normalizeStatus(value) {
   return String(value ?? '').trim().toUpperCase();
 }
 
+function normalizeGameName(value) {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('es')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function getCellHyperlink(cell) {
+  if (!cell) return null;
+
+  if (cell.hyperlink) return cell.hyperlink;
+
+  const richTextLink = cell.textFormatRuns?.find(
+    (run) => run.format?.link?.uri
+  )?.format?.link?.uri;
+
+  if (richTextLink) return richTextLink;
+
+  const formula = cell.userEnteredValue?.formulaValue;
+  if (formula) {
+    const match = formula.match(/HYPERLINK\s*\(\s*["']([^"']+)["']/i);
+    if (match) return match[1];
+  }
+
+  return null;
+}
+
+function getSteamAppId(urlValue) {
+  if (!urlValue) return null;
+
+  try {
+    const url = new URL(urlValue);
+    if (url.hostname !== 'store.steampowered.com') return null;
+
+    const match = url.pathname.match(/^\/app\/(\d+)(?:\/|$)/i);
+    return match ? match[1] : null;
+  } catch {
+    return null;
+  }
+}
+
 function parseCalendar(rows, daysInMonth) {
-  const hoursByDay = new Map();
+  const calendarByDay = new Map();
 
   // Días: B, D, F, H, J, L, N.
   // Horas: la celda inmediatamente a la derecha.
+  // Juego: misma columna del día, en la fila inmediatamente inferior.
   const dayColumns = [1, 3, 5, 7, 9, 11, 13];
 
-  rows.forEach((row) => {
+  rows.forEach((row, rowIndex) => {
     dayColumns.forEach((column) => {
       const day = toNumber(row[column]);
 
@@ -59,19 +103,26 @@ function parseCalendar(rows, daysInMonth) {
       }
 
       const hours = toNumber(row[column + 1]);
+      const gameName = String(
+        rows[rowIndex + 1]?.[column] ?? ''
+      ).trim();
 
-      if (hours !== null) {
-        hoursByDay.set(day, hours);
-      }
+      calendarByDay.set(day, {
+        hours,
+        gameName: gameName || null
+      });
     });
   });
 
-  return Array.from({ length: daysInMonth }, (_, index) => ({
-    day: index + 1,
-    hours: hoursByDay.has(index + 1)
-      ? hoursByDay.get(index + 1)
-      : null
-  }));
+  return Array.from({ length: daysInMonth }, (_, index) => {
+    const dayData = calendarByDay.get(index + 1);
+
+    return {
+      day: index + 1,
+      hours: dayData?.hours ?? null,
+      gameName: dayData?.gameName ?? null
+    };
+  });
 }
 
 export default async () => {
@@ -130,6 +181,51 @@ export default async () => {
     const valueRanges = response.data.valueRanges ?? [];
     const annualRows = valueRanges[0]?.values ?? [];
 
+    // Leer los hipervínculos de la columna C (nombre del juego) de cada mes.
+    const linkResponse = await sheets.spreadsheets.get({
+      spreadsheetId,
+      ranges: MONTHS.map((month) => `'${month}'!C2:C`),
+      includeGridData: true,
+      fields: 'sheets(properties(title),data(rowData(values(formattedValue,hyperlink,userEnteredValue,textFormatRuns(format(link(uri)))))))'
+    });
+
+    const steamIdsByMonthAndRow = {};
+    const steamIdsByName = new Map();
+    let linkedCells = 0;
+    let steamLinks = 0;
+    let nonSteamLinks = 0;
+
+    (linkResponse.data.sheets ?? []).forEach((sheet) => {
+      const month = sheet.properties?.title;
+      if (!MONTHS.includes(month)) return;
+
+      const rows = sheet.data?.flatMap((grid) => grid.rowData ?? []) ?? [];
+      steamIdsByMonthAndRow[month] = {};
+
+      rows.forEach((row, rowIndex) => {
+        const cell = row.values?.[0];
+        const hyperlink = getCellHyperlink(cell);
+        if (!hyperlink) return;
+
+        linkedCells += 1;
+        const appId = getSteamAppId(hyperlink);
+        if (!appId) {
+          nonSteamLinks += 1;
+          return;
+        }
+
+        steamLinks += 1;
+        const sheetRow = rowIndex + 2;
+        steamIdsByMonthAndRow[month][sheetRow] = appId;
+
+        const linkedName = String(cell?.formattedValue ?? '').trim();
+        const normalizedName = normalizeGameName(linkedName);
+        if (normalizedName && !steamIdsByName.has(normalizedName)) {
+          steamIdsByName.set(normalizedName, appId);
+        }
+      });
+    });
+
     const games = [];
     const calendars = {};
     const statusCounts = {};
@@ -158,7 +254,9 @@ export default async () => {
           row: rowIndex + 2,
           number,
           name,
-          status
+          status,
+          steamAppId: steamIdsByMonthAndRow[month]?.[rowIndex + 2] ??
+            steamIdsByName.get(normalizeGameName(name)) ?? null
         });
 
         if (status) {
@@ -171,6 +269,26 @@ export default async () => {
         calendarRows,
         MONTH_DAYS[monthIndex]
       );
+    });
+
+    // Las portadas se sirven desde public/covers.
+    // No se consulta Steam al cargar el dashboard.
+    games.forEach((game) => {
+      game.headerImage = game.steamAppId
+        ? `/covers/${game.steamAppId}.jpg`
+        : null;
+    });
+
+    // Vincular también la portada local a los días del calendario por nombre.
+    Object.values(calendars).forEach((monthDays) => {
+      monthDays.forEach((day) => {
+        const appId = day.gameName
+          ? steamIdsByName.get(normalizeGameName(day.gameName)) ?? null
+          : null;
+
+        day.steamAppId = appId;
+        day.headerImage = appId ? `/covers/${appId}.jpg` : null;
+      });
     });
 
     // Juegos numerados: cuentan para el total de juegos únicos.
@@ -193,9 +311,7 @@ export default async () => {
       toNumber(annualTotalRow?.[1]) ??
       numberedGames.length;
 
-    // RESUMEN ANUAL CORREGIDO:
-    // TOTAL + las diez categorías, calculadas desde los registros
-    // mensuales para no depender de posiciones fijas en la hoja.
+    // TOTAL + las diez categorías.
     const annualSummary = [
       {
         label: 'TOTAL',
@@ -207,7 +323,6 @@ export default async () => {
       }))
     ];
 
-    // Comprobaciones de los calendarios.
     const allCalendarDays = Object.values(calendars).flat();
 
     const calendarDaysWithHours = allCalendarDays.filter(
@@ -233,7 +348,13 @@ export default async () => {
         uniqueNames: uniqueNames.size,
         statusCounts,
         calendarDaysWithHours,
-        totalCalendarHours
+        totalCalendarHours,
+        steamLinks: {
+          linkedCells,
+          steamLinks,
+          nonSteamLinks,
+          distinctSteamGames: new Set(steamIdsByName.values()).size
+        }
       }
     }), {
       status: 200,

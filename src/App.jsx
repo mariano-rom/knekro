@@ -1,37 +1,60 @@
 
 import { useState, useEffect } from "react";
 import {
-  Sun, Moon, LayoutDashboard, Users, ShoppingCart,
-  ChartNoAxesCombined, Search, Menu, ArrowUpRight,
-  ArrowDownRight, MoreHorizontal, CalendarDays,
+  Sun, Moon, LayoutDashboard, ChartNoAxesCombined, Menu, MoreHorizontal,
+  Gamepad2, Trophy, Plane, Hash, Tags, Clock, CalendarCheck, Timer,
+  ListVideo, CalendarDays,
 } from "lucide-react";
 
 const stats = [
-  { title: "Juegos Comenzados", key: "TOTAL", icon: ShoppingCart, color: "bg-blue-100 text-blue-600 dark:bg-blue-950 dark:text-blue-300" },
-  { title: "Juegos Completados", key: "COMPLETADO", icon: Users, color: "bg-violet-100 text-violet-600 dark:bg-violet-950 dark:text-violet-300" },
-  { title: "Vuela Alto", key: "VUELA ALTO", icon: ChartNoAxesCombined, color: "bg-orange-100 text-orange-600 dark:bg-orange-950 dark:text-orange-300" },
-  { title: "#AD", key: "#AD", icon: ShoppingCart, color: "bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-300" },
+  { title: "Juegos Comenzados", key: "TOTAL", icon: Gamepad2, color: "bg-blue-100 text-blue-600 dark:bg-blue-950 dark:text-blue-300" },
+  { title: "Juegos Completados", key: "COMPLETADO", icon: Trophy, color: "bg-blue-100 text-blue-600 dark:bg-blue-950 dark:text-blue-300" },
+  { title: "Vuela Alto", key: "VUELA ALTO", icon: Plane, color: "bg-violet-100 text-violet-600 dark:bg-violet-950 dark:text-violet-300" },
+  { title: "#AD", key: "#AD", icon: Hash, color: "bg-orange-100 text-orange-600 dark:bg-orange-950 dark:text-orange-300" },
 ];
+
+// Paleta única para mantener el mismo color en gráficos, listas y actividad.
+const categoryColors = {
+  COMPLETADO: { bar: "bg-blue-500", dot: "bg-blue-500", soft: "bg-blue-50 dark:bg-blue-950/30", pill: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300", hex: "#3b82f6" },
+  "VUELA ALTO": { bar: "bg-violet-500", dot: "bg-violet-500", soft: "bg-violet-50 dark:bg-violet-950/30", pill: "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300", hex: "#8b5cf6" },
+  "#AD": { bar: "bg-orange-500", dot: "bg-orange-500", soft: "bg-orange-50 dark:bg-orange-950/30", pill: "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300", hex: "#f97316" },
+  "RUN COMPLETA": { bar: "bg-emerald-500", dot: "bg-emerald-500", soft: "bg-emerald-50 dark:bg-emerald-950/30", pill: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300", hex: "#10b981" },
+  "RUN A MEDIAS": { bar: "bg-pink-500", dot: "bg-pink-500", soft: "bg-pink-50 dark:bg-pink-950/30", pill: "bg-pink-100 text-pink-700 dark:bg-pink-950 dark:text-pink-300", hex: "#ec4899" },
+  EVENTO: { bar: "bg-cyan-500", dot: "bg-cyan-500", soft: "bg-cyan-50 dark:bg-cyan-950/30", pill: "bg-cyan-100 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300", hex: "#06b6d4" },
+  DEMO: { bar: "bg-amber-500", dot: "bg-amber-500", soft: "bg-amber-50 dark:bg-amber-950/30", pill: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300", hex: "#f59e0b" },
+  "EARLY ACCESS": { bar: "bg-indigo-500", dot: "bg-indigo-500", soft: "bg-indigo-50 dark:bg-indigo-950/30", pill: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300", hex: "#6366f1" },
+  BETA: { bar: "bg-teal-500", dot: "bg-teal-500", soft: "bg-teal-50 dark:bg-teal-950/30", pill: "bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300", hex: "#14b8a6" },
+  OJEADITA: { bar: "bg-rose-500", dot: "bg-rose-500", soft: "bg-rose-50 dark:bg-rose-950/30", pill: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300", hex: "#f43f5e" },
+  __STARTED: { bar: "bg-sky-500", dot: "bg-sky-500", soft: "bg-sky-50 dark:bg-sky-950/30", pill: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300", hex: "#0ea5e9" },
+  __EMPTY: { bar: "bg-slate-400", dot: "bg-slate-400", soft: "bg-slate-50 dark:bg-slate-800/50", pill: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300", hex: "#94a3b8" },
+};
 
 const monthNames = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
 
 const formatNumber = (value) => new Intl.NumberFormat("es-ES").format(Number(value) || 0);
 
+const localCoverImage = (imagePath) => imagePath || null;
+
+const handleCoverImageError = (event) => {
+  // Si la portada local no existe o no se puede cargar, se mantiene el placeholder.
+  event.currentTarget.style.display = "none";
+};
+
 const menuItems1 = [
-  { label: "Estadísticas por Categoría", icon: Users, active: false },
-  { label: "Horas de Directo", icon: ShoppingCart, active: false },
-  { label: "Días de Directo", icon: ChartNoAxesCombined, active: false },
-  { label: "Duración Media", icon: ChartNoAxesCombined, active: false },
+  { label: "Estadísticas por Categoría", icon: Tags, active: false },
+  { label: "Horas de Directo", icon: Clock, active: false },
+  { label: "Días de Directo", icon: CalendarCheck, active: false },
+  { label: "Duración Media", icon: Timer, active: false },
 ];
 
 const menuItems2 = [
-  { label: "Listas Mensuales de Juegos", icon: LayoutDashboard, active: false },
-  { label: "Calendario", icon: Users, active: false },
+  { label: "Listas Mensuales de Juegos", icon: ListVideo, active: false },
+  { label: "Calendario", icon: CalendarDays, active: false },
 ];
 
 
 function MockupPage({ activePage, dashboardData, dataLoading, dataError }) {
-  const [expandedCategories, setExpandedCategories] = useState([]);
+  const [expandedCategory, setExpandedCategory] = useState(null);
   const [selectedMonthIndex, setSelectedMonthIndex] = useState(0);
   const panel = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900";
   const muted = "text-sm text-slate-500 dark:text-slate-400";
@@ -44,14 +67,21 @@ function MockupPage({ activePage, dashboardData, dataLoading, dataError }) {
   const calendarForMonth = (month) => {
     const raw = rawCalendars[month.toUpperCase()] || [];
     return (Array.isArray(raw) ? raw : []).map((entry, index) => {
-      if (entry == null) return { day: index + 1, hours: null };
-      if (Array.isArray(entry)) return { day: Number(entry[0]) || index + 1, hours: entry[1] == null || entry[1] === "" ? null : Number(entry[1]) };
+      if (entry == null) return { day: index + 1, hours: null, gameName: null };
+      if (Array.isArray(entry)) {
+        return {
+          day: Number(entry[0]) || index + 1,
+          hours: entry[1] == null || entry[1] === "" ? null : Number(entry[1]),
+          gameName: String(entry[2] ?? "").trim() || null,
+        };
+      }
       if (typeof entry === "object") {
         const day = Number(entry.day ?? entry.date ?? entry.dia ?? index + 1) || index + 1;
         const rawHours = entry.hours ?? entry.horas ?? entry.value ?? null;
-        return { day, hours: rawHours == null || rawHours === "" ? null : Number(rawHours) };
+        const gameName = String(entry.gameName ?? entry.game ?? entry.name ?? "").trim() || null;
+        return { day, hours: rawHours == null || rawHours === "" ? null : Number(rawHours), gameName, steamAppId: entry.steamAppId ?? null, headerImage: entry.headerImage ?? null };
       }
-      return { day: index + 1, hours: Number(entry) };
+      return { day: index + 1, hours: Number(entry), gameName: null };
     }).filter(item => Number.isFinite(item.day));
   };
 
@@ -93,15 +123,16 @@ function MockupPage({ activePage, dashboardData, dataLoading, dataError }) {
       ? games.filter(game => !String(game.status || "").trim()).length
       : games.filter(game => String(game.status || "").trim().toUpperCase() === key).length;
   const counts = categoryDefinitions.filter(item => !["__STARTED", "__EMPTY"].includes(item.key)).map(item => ({ ...item, count: categoryCount(item.key) }));
-  const mostFrequent = [...counts].sort((a, b) => b.count - a.count)[0];
-  const leastFrequent = [...counts].filter(item => item.count > 0).sort((a, b) => a.count - b.count)[0];
+  const frequencyCounts = counts.filter(item => !["RUN COMPLETA", "RUN A MEDIAS"].includes(item.key));
+  const mostFrequent = [...frequencyCounts].sort((a, b) => b.count - a.count)[0];
+  const leastFrequent = [...frequencyCounts].filter(item => item.count > 0).sort((a, b) => a.count - b.count)[0];
   const selectedMonth = monthNames[selectedMonthIndex];
   const selectedMonthGames = games.filter(game => String(game.month || "").trim().toUpperCase() === selectedMonth)
     .sort((a, b) => Number(a.row || 0) - Number(b.row || 0));
   const formatHours = value => `${new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 }).format(value || 0)} h`;
   const formatAverage = value => `${new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 2 }).format(value || 0)} h`;
   const Stat = ({ label, value, note }) => (
-    <div className={panel}>
+    <div className={`${panel} transition-all duration-300 hover:-translate-y-1 hover:shadow-md`}>
       <p className={muted}>{label}</p>
       <p className="mt-3 text-2xl font-bold text-slate-900 dark:text-white">{value ?? "—"}</p>
       {note && <p className="mt-1 text-xs text-slate-400">{note}</p>}
@@ -110,7 +141,6 @@ function MockupPage({ activePage, dashboardData, dataLoading, dataError }) {
   const Header = ({ subtitle }) => (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
       <div><h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{activePage}</h1><p className={`mt-1 ${muted}`}>{subtitle}</p></div>
-      <span className="w-fit rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 dark:bg-blue-950 dark:text-blue-300">{dataLoading ? "Cargando datos…" : dataError ? "Error de conexión" : "Datos de Google Sheets"}</span>
     </div>
   );
   const MonthSelector = () => (
@@ -137,18 +167,17 @@ function MockupPage({ activePage, dashboardData, dataLoading, dataError }) {
           <div className="space-y-5">
             {counts.map(item => <div key={item.key}>
               <div className="mb-2 flex justify-between gap-3 text-sm"><span className="text-slate-600 dark:text-slate-300">{item.label}</span><span className="font-semibold text-slate-700 dark:text-slate-200">{formatNumber(item.count)}</span></div>
-              <div className="h-2.5 rounded-full bg-slate-100 dark:bg-slate-800"><div className="h-2.5 rounded-full bg-blue-500" style={{ width: `${Math.max(0, item.count / Math.max(1, ...counts.map(x => x.count)) * 100)}%` }} /></div>
+              <div className="h-2.5 rounded-full bg-slate-100 dark:bg-slate-800"><div className={`h-2.5 rounded-full ${categoryColors[item.key]?.bar || categoryColors.__EMPTY.bar}`} style={{ width: `${Math.max(0, item.count / Math.max(1, ...counts.map(x => x.count)) * 100)}%` }} /></div>
             </div>)}
           </div>
         </div>
         <div className={panel}>
           <h3 className={title}>Reparto por categoría</h3><p className={`mt-1 ${muted}`}>Porcentaje sobre el total de registros categorizados.</p>
           <div className="mt-6 space-y-3">
-            {counts.map((item, index) => {
-              const colors = ["bg-blue-500", "bg-violet-500", "bg-orange-500", "bg-emerald-500", "bg-pink-500", "bg-cyan-500", "bg-amber-500", "bg-indigo-500", "bg-teal-500", "bg-rose-500"];
+            {counts.map(item => {
               const total = counts.reduce((sum, entry) => sum + entry.count, 0);
               const percent = total ? item.count / total * 100 : 0;
-              return <div key={item.key} className="flex items-center gap-3 text-sm"><span className={`h-3 w-3 shrink-0 rounded-sm ${colors[index % colors.length]}`} /><span className="min-w-0 flex-1 text-slate-600 dark:text-slate-300">{item.label}</span><span className="text-slate-500 dark:text-slate-400">{percent.toFixed(1).replace(".", ",")}%</span><span className="w-8 text-right font-medium text-slate-700 dark:text-slate-200">{item.count}</span></div>;
+              return <div key={item.key} className="flex items-center gap-3 text-sm"><span className={`h-3 w-3 shrink-0 rounded-sm ${categoryColors[item.key]?.bar || categoryColors.__EMPTY.bar}`} /><span className="min-w-0 flex-1 text-slate-600 dark:text-slate-300">{item.label}</span><span className="text-slate-500 dark:text-slate-400">{percent.toFixed(1).replace(".", ",")}%</span><span className="w-8 text-right font-medium text-slate-700 dark:text-slate-200">{item.count}</span></div>;
             })}
           </div>
         </div>
@@ -166,11 +195,13 @@ function MockupPage({ activePage, dashboardData, dataLoading, dataError }) {
         <Stat label="Mes con menos horas" value={leastHoursMonth?.label || "—"} note={leastHoursMonth ? formatHours(leastHoursMonth.hours) : ""} />
       </div>
       <div className={panel}>
-        <div className="mb-6"><h3 className={title}>Horas de directo por mes</h3><p className={muted}>Horas acumuladas según los calendarios mensuales.</p></div>
-        <div className="flex h-52 items-end gap-2 border-b border-slate-100 dark:border-slate-800">
-          {monthlyDirect.map(month => <div key={month.month} className="flex h-full min-w-0 flex-1 items-end justify-center" title={`${month.label}: ${formatHours(month.hours)}`}><div className="w-full max-w-12 rounded-t-md bg-violet-500 opacity-85" style={{ height: `${month.hours / maxHours * 100}%`, minHeight: month.hours ? "3px" : "0" }} /></div>)}
+        <div className="mb-6"><h3 className={title}>Horas de directo por mes</h3></div>
+        <div>
+          <div className="grid h-52 grid-cols-12 items-end gap-1 border-b border-slate-100 dark:border-slate-800 sm:gap-2">
+            {monthlyDirect.map(month => <div key={month.month} className="flex h-full min-w-0 items-end justify-center" title={`${month.label}: ${formatHours(month.hours)}`}><div className="w-full max-w-12 rounded-t-md bg-violet-500 opacity-85" style={{ height: `${month.hours / maxHours * 100}%`, minHeight: month.hours ? "3px" : "0" }} /></div>)}
+          </div>
+          <div className="mt-2 grid grid-cols-12 gap-1 text-center sm:gap-2">{monthlyDirect.map(month => <span key={month.month} className="text-[9px] text-slate-400 sm:text-xs">{month.label.slice(0, 3)}</span>)}</div>
         </div>
-        <div className="mt-3 flex justify-between text-[10px] text-slate-400 sm:text-xs">{monthLabels.map(month => <span key={month}>{month.slice(0, 3)}</span>)}</div>
       </div>
       <div className={panel}>
         <h3 className={`${title} mb-4`}>Registro mensual</h3>
@@ -187,7 +218,7 @@ function MockupPage({ activePage, dashboardData, dataLoading, dataError }) {
         <Stat label="Media por mes" value={formatNumber(totalDirectDays / 12)} note="Días de emisión" />
         <Stat label="Mes más activo" value={mostHoursMonth ? `${mostHoursMonth.label} · ${mostHoursMonth.days} días` : "—"} />
       </div>
-      <div className={`${panel} flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400`}><span>Intensidad según las horas de directo de cada día</span><div className="flex items-center gap-2"><span>Menos</span>{["bg-slate-100 dark:bg-slate-800", "bg-violet-100 dark:bg-violet-950", "bg-violet-200 dark:bg-violet-900", "bg-violet-400 dark:bg-violet-700", "bg-violet-600 dark:bg-violet-500"].map((shade, index) => <span key={index} className={`h-3 w-3 rounded-sm ${shade}`} />)}<span>Más</span></div></div>
+      <div className={`${panel} flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400`}><span>Duración de cada directo, según los mismos rangos que en «Distribución de duración»</span><div className="flex items-center gap-2"><span>Menos</span>{["bg-emerald-100 dark:bg-emerald-950", "bg-emerald-300 dark:bg-emerald-800", "bg-emerald-500 dark:bg-emerald-600", "bg-emerald-700 dark:bg-emerald-400"].map((shade, index) => <span key={index} className={`h-3 w-3 rounded-sm ${shade}`} />)}<span>Más</span></div></div>
       <div className="grid gap-4 xl:grid-cols-2">
         {monthlyDirect.map(month => {
           const year = 2026;
@@ -195,15 +226,16 @@ function MockupPage({ activePage, dashboardData, dataLoading, dataError }) {
           const firstWeekday = (new Date(year, monthNames.indexOf(month.month), 1).getDay() + 6) % 7;
           const byDay = new Map(month.activeDays.map(item => [item.day, item.hours]));
           const cells = [...Array(firstWeekday).fill(null), ...Array.from({ length: totalDays }, (_, index) => index + 1)];
-          const monthMax = Math.max(1, ...month.activeDays.map(item => item.hours));
           return <div key={month.month} className={panel}>
             <div className="mb-3 flex items-center justify-between"><h3 className={title}>{month.label}</h3><span className="text-xs text-slate-400">{month.days} días · {formatHours(month.hours)}</span></div>
             <div className="grid grid-cols-7 gap-1 text-center text-[10px] text-slate-400">{["L", "M", "X", "J", "V", "S", "D"].map(day => <span key={day}>{day}</span>)}</div>
             <div className="mt-1 grid grid-cols-7 gap-1">{cells.map((day, index) => {
               const hours = day == null ? null : byDay.get(day);
-              const intensity = hours > 0 ? Math.min(4, Math.max(1, Math.ceil(hours / monthMax * 4))) : 0;
-              const shades = ["bg-slate-50 dark:bg-slate-800/70", "bg-violet-100 dark:bg-violet-950", "bg-violet-200 dark:bg-violet-900", "bg-violet-400 dark:bg-violet-700", "bg-violet-600 dark:bg-violet-500"];
-              return <div key={index} title={day == null ? undefined : `${day} de ${month.label}: ${hours > 0 ? formatHours(hours) : "Sin directo"}`} className={`flex aspect-square items-center justify-center rounded-md text-[10px] ${day == null ? "bg-transparent" : `${shades[intensity]} ${intensity >= 3 ? "text-white" : "text-slate-600 dark:text-slate-300"}`}`}>{day ?? ""}</div>;
+              const intensity = hours > 0 ? (hours < 8 ? 1 : hours < 10 ? 2 : hours < 12 ? 3 : 4) : 0;
+              const shades = ["bg-slate-50 dark:bg-slate-800/70", "bg-emerald-100 dark:bg-emerald-950", "bg-emerald-300 dark:bg-emerald-800", "bg-emerald-500 dark:bg-emerald-600", "bg-emerald-700 dark:bg-emerald-400"];
+              return <div key={index} className={`relative flex aspect-square items-center justify-center rounded-md text-[10px] ${day == null ? "bg-transparent" : `${shades[intensity]} ${intensity >= 3 ? "text-white" : "text-slate-600 dark:text-slate-300"}`}`}>
+                {day != null && <><span className="absolute left-1 top-1 text-[9px] font-medium opacity-80">{day}</span>{hours > 0 && <span className="px-0.5 text-center text-[10px] font-semibold sm:text-xs">{formatHours(hours)}</span>}</>}
+              </div>;
             })}</div>
           </div>;
         })}
@@ -220,8 +252,8 @@ function MockupPage({ activePage, dashboardData, dataLoading, dataError }) {
       <Header subtitle="Duración habitual de los directos y evolución a lo largo del año." />
       <div className="grid gap-4 sm:grid-cols-3"><Stat label="Duración media" value={formatAverage(averageHours)} note="Por día con directo" /><Stat label="Directo más largo" value={longestDay ? formatHours(longestDay.hours) : "—"} note={longestDay ? `${longestDay.day} de ${longestDay.month}` : ""} /><Stat label="Directo más corto" value={shortestDay ? formatHours(shortestDay.hours) : "—"} note={shortestDay ? `${shortestDay.day} de ${shortestDay.month}` : ""} /></div>
       <div className="grid gap-5 xl:grid-cols-3">
-        <div className={`${panel} xl:col-span-2`}><h3 className={title}>Duración media por mes</h3><p className={`mb-6 mt-1 ${muted}`}>Horas por día con directo</p><div className="flex h-52 items-end gap-2 border-b border-slate-100 dark:border-slate-800">{monthlyDirect.map(month => <div key={month.month} className="flex h-full min-w-0 flex-1 items-end justify-center" title={`${month.label}: ${formatAverage(month.average)}`}><div className="w-full max-w-12 rounded-t-md bg-emerald-500 opacity-85" style={{ height: `${month.average / maxAverage * 100}%`, minHeight: month.average ? "3px" : "0" }} /></div>)}</div><div className="mt-3 flex justify-between text-[10px] text-slate-400 sm:text-xs">{monthLabels.map(month => <span key={month}>{month.slice(0, 3)}</span>)}</div></div>
-        <div className={panel}><h3 className={title}>Distribución de duración</h3><p className={`mt-1 ${muted}`}>Número de días por rango</p>{rangeCounts.map(range => <div key={range.label} className="mt-5"><div className="mb-2 flex justify-between gap-2 text-xs text-slate-500 dark:text-slate-400"><span>{range.label}</span><span>{range.count}</span></div><div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800"><div className="h-2 rounded-full bg-emerald-500" style={{ width: `${range.count / maxRange * 100}%` }} /></div></div>)}</div>
+        <div className={`${panel} xl:col-span-2`}><h3 className={title}>Duración media por mes</h3><p className={`mb-6 mt-1 ${muted}`}>Horas por día con directo</p><div className="relative"><div className="grid h-52 grid-cols-12 items-end gap-1 border-b border-slate-100 dark:border-slate-800 sm:gap-2">{monthlyDirect.map(month => <div key={month.month} className="flex h-full min-w-0 items-end justify-center" title={`${month.label}: ${formatAverage(month.average)}`}><div className="w-full max-w-12 rounded-t-md bg-emerald-500 opacity-85" style={{ height: `${month.average / maxAverage * 100}%`, minHeight: month.average ? "3px" : "0" }} /></div>)}</div><div className="pointer-events-none absolute left-0 right-0 z-10 border-t-2 border-dashed border-orange-500" style={{ top: `${(1 - averageHours / maxAverage) * 100}%` }} /><span className="pointer-events-none absolute right-0 z-20 -translate-y-full rounded bg-white/90 px-1.5 py-0.5 text-[9px] font-semibold text-orange-600 dark:bg-slate-900/90 sm:text-[10px]" style={{ top: `${(1 - averageHours / maxAverage) * 100}%` }}>Media {formatAverage(averageHours)}</span></div><div className="mt-2 grid grid-cols-12 gap-1 text-center sm:gap-2">{monthlyDirect.map(month => <span key={month.month} className="text-[9px] text-slate-400 sm:text-xs">{month.label.slice(0, 3)}</span>)}</div></div>
+        <div className={panel}><h3 className={title}>Distribución de duración</h3><p className={`mt-1 ${muted}`}>Número de días por rango</p>{rangeCounts.map((range, index) => <div key={range.label} className="mt-5"><div className="mb-2 flex justify-between gap-2 text-xs text-slate-500 dark:text-slate-400"><span>{range.label}</span><span>{range.count}</span></div><div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800"><div className={`h-2 rounded-full ${["bg-emerald-100 dark:bg-emerald-950", "bg-emerald-300 dark:bg-emerald-800", "bg-emerald-500 dark:bg-emerald-600", "bg-emerald-700 dark:bg-emerald-400"][index]}`} style={{ width: `${range.count / maxRange * 100}%` }} /></div></div>)}</div>
       </div>
     </section>;
   }
@@ -230,32 +262,54 @@ function MockupPage({ activePage, dashboardData, dataLoading, dataError }) {
     <section className="space-y-6">
       <Header subtitle="Explora los juegos registrados en cada mes y sus categorías." />
       <MonthSelector />
-      <div className={`${panel} flex flex-wrap items-center justify-between gap-3`}><div><h3 className={title}>{monthLabels[selectedMonthIndex]}</h3><p className={`mt-1 ${muted}`}>Registros del mes, respetando las categorías de la hoja.</p></div><span className="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300">{selectedMonthGames.length} registros</span></div>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {categoryDefinitions.map(category => {
           const categoryGames = selectedMonthGames.filter(game => category.key === "__STARTED" ? game.number != null && game.number !== "" : category.key === "__EMPTY" ? !String(game.status || "").trim() : String(game.status || "").trim().toUpperCase() === category.key);
-          const expanded = expandedCategories.includes(category.key);
-          return <div key={category.key} className={panel}>
-            <button type="button" onClick={() => setExpandedCategories(current => expanded ? current.filter(item => item !== category.key) : [...current, category.key])} aria-expanded={expanded} className="flex w-full items-center justify-between gap-2 text-left"><h3 className={title}>{category.label}</h3><span className="flex shrink-0 items-center gap-2"><span className="rounded-lg bg-slate-100 px-2 py-1 text-xs text-slate-500 dark:bg-slate-800">{categoryGames.length}</span><span className="text-xs text-slate-400">{expanded ? "−" : "+"}</span></span></button>
-            {expanded && <div className="mt-4 space-y-2">{categoryGames.length ? categoryGames.map((game, index) => <div key={`${game.row}-${game.name}-${index}`} className="flex items-center gap-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-800/60"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-xs text-slate-500 dark:bg-slate-700 dark:text-slate-300">🎮</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-slate-800 dark:text-slate-100">{game.name || "Juego sin nombre"}</p><p className="mt-1 text-xs text-slate-400">{String(game.status || "Sin categoría")}</p></div></div>) : <p className="py-2 text-sm text-slate-400">No hay registros en esta categoría.</p>}</div>}
+          const expanded = expandedCategory === category.key;
+          const palette = categoryColors[category.key] || categoryColors.__EMPTY;
+          return <div key={category.key} className={`${panel} h-fit border-l-4 ${palette.soft}`} style={{ borderLeftColor: palette.hex }}>
+            <button type="button" onClick={() => setExpandedCategory(current => current === category.key ? null : category.key)} aria-expanded={expanded} className="flex w-full items-center justify-between gap-3 text-left">
+              <span className="min-w-0"><span className={`block text-sm font-bold ${title}`}>{category.label}</span><span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${palette.pill}`}>{categoryGames.length} {categoryGames.length === 1 ? "juego" : "juegos"}</span></span>
+              <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[22px] font-semibold leading-none transition-transform ${palette.pill} ${expanded ? "rotate-45" : ""}`} aria-hidden="true">+</span>
+            </button>
+            {expanded && <div className="mt-4 space-y-2">{categoryGames.length ? categoryGames.map((game, index) => <div key={`${game.row}-${game.name}-${index}`} className="flex items-center gap-3 rounded-lg bg-white/80 p-3 dark:bg-slate-900/70"><div className={`relative flex h-10 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg text-xs ${palette.pill}`}>🎮{localCoverImage(game.headerImage) && <img src={localCoverImage(game.headerImage)} alt={`Portada de ${game.name || "juego"}`} loading="lazy" className="absolute inset-0 h-full w-full object-cover" onError={handleCoverImageError} />}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-slate-800 dark:text-slate-100">{game.name || "Juego sin nombre"}</p><p className="mt-1 text-xs text-slate-400">{String(game.status || "Sin categoría")}</p></div></div>) : <p className="py-2 text-sm text-slate-400">No hay registros en esta categoría.</p>}</div>}
           </div>;
         })}
       </div>
     </section>
   );
 
-  if (activePage === "Calendario") return (
-    <section className="space-y-6">
-      <Header subtitle="Consulta los juegos registrados en cada mes." />
-      <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-2"><button onClick={() => setSelectedMonthIndex(index => (index + 11) % 12)} className="rounded-lg border border-slate-200 px-3 py-2 text-slate-500 dark:border-slate-700">←</button><h3 className={title}>{monthLabels[selectedMonthIndex]} 2026</h3><button onClick={() => setSelectedMonthIndex(index => (index + 1) % 12)} className="rounded-lg border border-slate-200 px-3 py-2 text-slate-500 dark:border-slate-700">→</button></div><button onClick={() => setSelectedMonthIndex(0)} className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-500 dark:border-slate-700">Enero</button></div>
-      <MonthSelector />
-      <div className={panel}>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><div><h3 className={title}>Registros de {monthLabels[selectedMonthIndex]}</h3><p className={`mt-1 ${muted}`}>Ordenados según aparecen en la hoja mensual.</p></div><span className="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300">{selectedMonthGames.length} juegos</span></div>
-        <p className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">La hoja de cálculo no incluye el día concreto de cada registro. Para evitar asignar fechas incorrectas, aquí se muestra el orden real de los juegos dentro del mes.</p>
-        <div className="space-y-2">{selectedMonthGames.length ? selectedMonthGames.map((game, index) => <div key={`${game.row}-${game.name}-${index}`} className="flex items-center gap-3 rounded-xl border border-slate-100 p-3 dark:border-slate-800"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-300">{index + 1}</span><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{game.name || "Juego sin nombre"}</p><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{String(game.status || "Sin categoría")}</p></div></div>) : <p className="py-8 text-center text-sm text-slate-400">No hay juegos registrados en este mes.</p>}</div>
-      </div>
-    </section>
-  );
+  if (activePage === "Calendario") {
+    const calendarEntries = calendarForMonth(monthNames[selectedMonthIndex]);
+    const firstWeekday = (new Date(2026, selectedMonthIndex, 1).getDay() + 6) % 7;
+    const weekdayLabels = ["L", "M", "X", "J", "V", "S", "D"];
+
+    return (
+      <section className="space-y-6">
+        <Header subtitle="Consulta el calendario del año." />
+        <MonthSelector />
+        <div className={panel}>
+          <div className="mb-4">
+            <h3 className={title}>{monthLabels[selectedMonthIndex]} 2026</h3>
+          </div>
+          <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+            {weekdayLabels.map(day => (
+              <div key={day} className="py-2 text-center text-xs font-semibold text-slate-400">{day}</div>
+            ))}
+            {Array.from({ length: firstWeekday }, (_, index) => (
+              <div key={`empty-${index}`} aria-hidden="true" />
+            ))}
+            {calendarEntries.map(entry => (
+              <div key={entry.day} className="min-h-[82px] rounded-lg border border-slate-100 bg-slate-50/70 p-1.5 dark:border-slate-800 dark:bg-slate-800/40 sm:min-h-[108px] sm:p-2">
+                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">{entry.day}</div>
+                {entry.gameName && <>{localCoverImage(entry.headerImage) && <img src={localCoverImage(entry.headerImage)} alt={`Portada de ${entry.gameName}`} loading="lazy" className="mt-1 h-9 w-full rounded object-cover sm:h-11" onError={handleCoverImageError} />}<div className="mt-1 line-clamp-2 text-[10px] font-medium leading-tight text-slate-700 dark:text-slate-200 sm:text-xs">{entry.gameName}</div></>}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return <section className={panel}><h1 className={title}>{activePage}</h1><p className={`mt-2 ${muted}`}>Sección no disponible.</p></section>;
 }
@@ -427,9 +481,6 @@ function App() {
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Resumen General</h1>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Las estadísticas más importantes que todo knekrer necesita conocer.</p>
-              <p className={`mt-1 text-xs ${dataError ? "text-red-500" : "text-slate-400 dark:text-slate-500"}`}>
-                {dataLoading ? "Conectando con Google Sheets…" : dataError ? `No se pudieron cargar los datos: ${dataError}` : "Datos sincronizados con Google Sheets"}
-              </p>
             </div>
           </section>
 
@@ -499,7 +550,6 @@ function App() {
             {/* ACTIVIDAD RECIENTE */}
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-colors duration-300 dark:border-slate-800 dark:bg-slate-900">
               <h3 className="font-bold text-slate-900 dark:text-white">Actividad Reciente</h3>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Últimos registros de actividad</p>
 
               <div className="mt-6 space-y-5">
                 {dataLoading ? (
@@ -510,10 +560,8 @@ function App() {
                   <p className="text-sm text-slate-400">Todavía no hay registros.</p>
                 ) : recentActivity.map((item, index) => {
                   const status = String(item.status || "").trim();
-                  const color = status.toUpperCase() === "COMPLETADO" ? "bg-blue-500"
-                    : status.toUpperCase() === "VUELA ALTO" ? "bg-violet-500"
-                    : status.toUpperCase() === "#AD" ? "bg-orange-500"
-                    : "bg-emerald-500";
+                  const colorKey = status ? status.toUpperCase() : (item.number != null ? "__STARTED" : "__EMPTY");
+                  const color = categoryColors[colorKey]?.dot || categoryColors.__EMPTY.dot;
                   return (
                     <div key={`${item.month}-${item.row}-${item.name}-${index}`} className="flex gap-3">
                       <div className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${color}`} />
